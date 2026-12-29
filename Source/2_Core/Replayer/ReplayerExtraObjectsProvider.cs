@@ -1,4 +1,4 @@
-﻿using BeatLeader.Utils;
+using BeatLeader.Utils;
 using UnityEngine;
 
 namespace BeatLeader.Replayer {
@@ -31,6 +31,10 @@ namespace BeatLeader.Replayer {
 
         private void Start() {
             ApplyOffsets();
+            if (!Object.FindAnyObjectByType<AudioListener>()) {
+                var camera = GetComponentInChildren<Camera>();
+                (camera ? camera.gameObject : gameObject).AddComponent<AudioListener>();
+            }
         }
 
         private void OnEnable() {

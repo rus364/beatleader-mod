@@ -1,4 +1,4 @@
-﻿using BeatLeader.Models;
+using BeatLeader.Models;
 using BeatLeader.Utils;
 using BeatSaber.BeatAvatarSDK;
 using UnityEngine;
@@ -65,7 +65,7 @@ namespace BeatLeader.Replayer.Emulation {
         }
 
         public void ApplySettings(BasicBodySettings basicBodySettings) {
-            _headTransform.gameObject.SetActive(basicBodySettings.HeadEnabled); 
+            ReplayVisor.Show(_headTransform.gameObject, basicBodySettings.HeadEnabled, basicBodySettings as BattleRoyaleBodySettings); 
             _bodyTransform.gameObject.SetActive(basicBodySettings.TorsoEnabled);
             _leftHandTransform.gameObject.SetActive(basicBodySettings.LeftHandEnabled);
             _rightHandTransform.gameObject.SetActive(basicBodySettings.RightHandEnabled);

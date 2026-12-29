@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using BeatLeader.UI.Reactive;
 using Reactive;
 using Reactive.BeatSaber.Components;
@@ -96,6 +96,7 @@ namespace BeatLeader.UI.Replayer {
             _canvas.renderMode = RenderMode.ScreenSpaceCamera;
             _canvas.planeDistance = 0.5f;
             _canvas.sortingOrder = 10000;
+            RefreshAnimation();
         }
 
         #endregion
