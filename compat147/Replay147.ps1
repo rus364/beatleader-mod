@@ -94,7 +94,28 @@ try {
     $ret=$init.Body.Instructions[-1]
     $il.InsertBefore($ret,$il.Create([Mono.Cecil.Cil.OpCodes]::Ldarg_0))
     $il.InsertBefore($ret,$il.Create([Mono.Cecil.Cil.OpCodes]::Call,($panel.Methods | Where-Object Name -eq RefreshAnimation)))
-    $a.Mvid=[Guid]'34e8190b-7115-431a-ba41-2c354a982427'
+    # Watch goes through Heck before starting playback. Keep the beatmap
+    # characteristic in BeatmapKey. The game mode for a single replay is Solo.
+    $heck=[Mono.Cecil.ModuleDefinition]::ReadModule((Join-Path $game 'Plugins/Heck.dll'),$rp)
+    try {
+        $ctors=@($heck.GetType('Heck.PlayView.StartStandardLevelParameters').Methods | Where-Object {
+            $_.Name -eq '.ctor' -and $_.IsPublic -and $_.Parameters.Count -gt 1
+        })
+        $signature='GameMode,BeatmapKey&,BeatmapLevel,OverrideEnvironmentSettings,ColorScheme,System.Boolean,GameplayModifiers,PlayerSpecificSettings,PracticeSettings,EnvironmentsListModel,GameplayAdditionalInformation,System.Action,System.Action`1<Zenject.DiContainer>,System.Action`2<StandardLevelScenesTransitionSetupData,LevelCompletionResults>,System.Action`2<LevelScenesTransitionSetupData,LevelCompletionResults>,IBeatmapLevelData'
+        if($ctors.Count -ne 1 -or ($ctors[0].Parameters.ParameterType.FullName -join ',') -ne $signature){throw 'Unexpected Heck play parameters'}
+    } finally {$heck.Dispose()}
+    $mode=$a.GetTypeReferences() | Where-Object FullName -eq GameMode
+    $solo=$mode.Resolve().Fields | Where-Object Name -eq Solo
+    if($solo.Constant -ne 0){throw 'Unexpected GameMode.Solo'}
+    $create=$a.GetType('BeatLeader.Interop.HeckInterop').Methods | Where-Object Name -eq CreateStartData
+    $il=$create.Body.GetILProcessor()
+    $array=$create.Body.Instructions | Where-Object {$_.OpCode.Name -eq 'newarr' -and $_.Operand.FullName -eq 'System.Object'}
+    $first=$array.Next.Next.Next
+    if($array.Previous.Operand -ne 17 -or $first.Previous.OpCode.Name -ne 'ldc.i4.0' -or $first.OpCode.Name -ne 'ldarg.0' -or $first.Next.OpCode.Name -ne 'stelem.ref'){throw 'Unexpected Heck argument array'}
+    $array.Previous.Operand=[sbyte]16
+    $first.OpCode=[Mono.Cecil.Cil.OpCodes]::Ldc_I4_0
+    $il.InsertAfter($first,$il.Create([Mono.Cecil.Cil.OpCodes]::Box,$mode))
+    $a.Mvid=[Guid]'b2d1db59-e751-45cd-b7d8-279c61e24efe'
     $a.Write($OutputDll)
 } finally {$a.Dispose();$src.Dispose();Remove-Item -LiteralPath $temp}
 $check=[Mono.Cecil.ModuleDefinition]::ReadModule($OutputDll,$rp)
@@ -109,5 +130,8 @@ try {
     foreach($call in $calls){if(!$call.Resolve()){throw $call.FullName}}
     if(@($calls | Where-Object {$_.FullName -like '*<UnityEngine.AudioListener>()'}).Count -ne 2){throw 'Invalid listener setup'}
     if($check.AssemblyReferences.Name -like 'Visor-*' -or !$check.GetType($visor.FullName)){throw 'Visor not embedded'}
-    'Verified replay controller, listener and visor setup'
+    $create=$check.GetType('BeatLeader.Interop.HeckInterop').Methods | Where-Object Name -eq CreateStartData
+    $array=$create.Body.Instructions | Where-Object {$_.OpCode.Name -eq 'newarr'}
+    if($array.Previous.Operand -ne 16 -or $array.Next.Next.Next.OpCode.Name -ne 'ldc.i4.0' -or $array.Next.Next.Next.Next.Operand.FullName -ne 'GameMode'){throw 'Invalid Watch setup'}
+    'Verified Watch, replay controller, listener and visor setup'
 } finally {$check.Dispose()}

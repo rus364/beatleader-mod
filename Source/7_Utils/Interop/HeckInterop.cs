@@ -46,7 +46,7 @@ namespace BeatLeader.Interop {
             }
             return _startParametersConstructor.Invoke(
                 new object?[] {
-                    gameMode,
+                    GameMode.Solo,
                     beatmapKey,
                     beatmapLevel,
                     overrideEnvironmentSettings,
@@ -61,8 +61,7 @@ namespace BeatLeader.Interop {
                     null, // afterSceneSwitchToGameplayCallback
                     null, // levelFinishedCallback
                     null, // levelRestartedCallback
-                    null, // beatmapLevelData
-                    null  // recordingToolData
+                    null  // beatmapLevelData
                 }
             );
         }
